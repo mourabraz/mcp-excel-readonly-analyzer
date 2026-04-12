@@ -1,0 +1,41 @@
+# Ficheiros Excel de exemplo (dados reais do cliente)
+examples/
+
+# macOS
+.DS_Store
+
+# Claude Code
+.claude/
+.codex
+.mcp.json
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+
+# uv
+uv.lock
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Debug logs
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
