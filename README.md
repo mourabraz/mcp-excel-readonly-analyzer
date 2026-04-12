@@ -258,7 +258,7 @@ For pull requests:
 
 ## Development
 
-Co-authored with [Claude Code](https://claude.ai/code).  
+Co-authored with [Claude Code](https://claude.ai/code) and [OpenAI Codex](https://openai.com/codex/).  
 Every design decision was a conversation.
 
 ## License
