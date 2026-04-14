@@ -67,13 +67,19 @@ All tools are **synchronous**. Workbooks are identified by a short **alias** aft
 | `search_values` | Find cells by value |
 | `search_formulas` | Find formulas matching a text pattern |
 
+### Charts
+
+| Tool | Description |
+|------|-------------|
+| `get_sheet_charts` | Chart types, titles, axis titles, and series data ranges for a sheet; cross-references each series range with Excel Tables when present |
+
 ### Data flow
 
 | Tool | Description |
 |------|-------------|
 | `map_data_flow` | Classify sheets as Input / Processing / Output / Isolated across open workbooks |
 
-**Total: 18 tools.**
+**Total: 19 tools.**
 
 ### MCP resources
 
@@ -179,7 +185,8 @@ mcp-excel-analyzer/
 │   │   ├── formulas.py          # formula lookup and pattern analysis
 │   │   ├── dependencies.py      # precedents, dependents, cross-file references
 │   │   ├── search.py            # value and formula search
-│   │   └── flow.py              # data-flow mapping
+│   │   ├── flow.py              # data-flow mapping
+│   │   └── charts.py            # chart inspection (type, series, table refs)
 │   └── infra/                   # infrastructure helpers
 │       ├── formatters.py        # markdown-oriented LLM output
 │       └── debug.py             # debug logging decorator
@@ -215,7 +222,7 @@ Details: [docs/debug-logging.md](docs/debug-logging.md).
 
 ## Technical notes
 
-- With `read_only=True`, `openpyxl` does not fully expose merged cells or auto-filters. The implementation **reloads a single sheet in normal mode** when those features are needed (scoped to one sheet at a time).
+- With `read_only=True`, `openpyxl` does not fully expose merged cells, auto-filters, or charts. The implementation **reloads a single sheet in normal mode** when those features are needed (scoped to one sheet at a time, skipped for files > 5 MB).
 - Cached values (`data_only=True`) reflect the **last save** in Excel; they may be empty or stale if the file was generated programmatically or not recalculated before save.
 - Open **all related workbooks** before using `get_cross_file_references` or `map_data_flow` so external links resolve.
 - For **large files** (roughly **> 5 MB**), auto-filter inspection may be skipped by default for performance; see tool behaviour in the server implementation.
