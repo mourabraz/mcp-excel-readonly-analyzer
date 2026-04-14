@@ -168,3 +168,36 @@ class CrossFileRefInfo(BaseModel):
     target_file: str
     target_sheet: str | None
     target_range: str
+
+
+# --- Charts types ---
+
+
+class ChartSeriesTableRef(BaseModel):
+    table_name: str
+    columns: list[str]
+
+
+class ChartSeriesInfo(BaseModel):
+    name: str | None
+    values_range: str | None
+    categories_range: str | None
+    values_table_ref: ChartSeriesTableRef | None = None
+    categories_table_ref: ChartSeriesTableRef | None = None
+
+
+class ChartInfo(BaseModel):
+    index: int
+    chart_type: str  # e.g. "BarChart", "LineChart", "PieChart"
+    title: str | None
+    x_axis_title: str | None = None
+    y_axis_title: str | None = None
+    series: list[ChartSeriesInfo]
+    legend: bool = False
+
+
+class SheetChartsResult(BaseModel):
+    sheet_name: str
+    chart_count: int
+    charts: list[ChartInfo]
+    file_too_large: bool = False

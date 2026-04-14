@@ -5,6 +5,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from .core.workbook_manager import WorkbookManager
+from .tools.charts import register_charts
 from .tools.data import register_data
 from .tools.dependencies import register_dependencies
 from .tools.flow import register_flow
@@ -43,6 +44,14 @@ def analysis_guide() -> str:
   - **Column summary**: headers, types, sample values, formula examples
   - **Auto-filters**: active criteria and unique values (for files < 5MB)
   - **Merged cells**: regions
+
+### Step 3.5: Check for charts
+- `get_sheet_charts(alias, sheet_name)` — for each sheet, returns:
+  - Chart type (BarChart, LineChart, PieChart, etc.)
+  - Title and axis titles
+  - Series with data ranges and category ranges
+  - Table cross-references (if series data falls within an Excel Table)
+- Skipped for files > 5 MB (requires normal-mode reload)
 
 ### Step 4: Understand formulas and logic
 - `get_formula_patterns(alias, sheet_name)` — detect repeating patterns
@@ -84,6 +93,7 @@ register_formulas(mcp, manager)
 register_dependencies(mcp, manager)
 register_search(mcp, manager)
 register_flow(mcp, manager)
+register_charts(mcp, manager)
 
 
 def main():

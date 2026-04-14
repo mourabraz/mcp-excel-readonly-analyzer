@@ -11,6 +11,7 @@ from ..core.types import (
     FormulaEntry,
     FormulaPattern,
     SearchResult,
+    SheetChartsResult,
     SheetDependencyEdge,
     SheetInspection,
     WorkbookInfo,
@@ -43,6 +44,65 @@ def format_workbook_info(info: WorkbookInfo) -> str:
         for nr in info.named_ranges:
             scope = f"{nr.sheet}!" if nr.sheet else ""
             lines.append(f"- **{nr.name}**: {scope}{nr.cell_range}")
+
+    return "\n".join(lines)
+
+
+def format_sheet_charts(result: SheetChartsResult) -> str:
+    """Format chart inspection results as markdown."""
+    if result.file_too_large:
+        return (
+            f"## Charts in Sheet: {result.sheet_name}\n\n"
+            "*Chart inspection skipped — file exceeds the 5 MB threshold "
+            "for normal-mode reload. This is required because openpyxl "
+            "cannot read charts in read-only mode.*"
+        )
+
+    if result.chart_count == 0:
+        return f"No charts found in sheet '{result.sheet_name}'."
+
+    lines = [
+        f"## Charts in Sheet: {result.sheet_name}",
+        f"**Charts found:** {result.chart_count}",
+    ]
+
+    for chart in result.charts:
+        title_display = f'"{chart.title}"' if chart.title else "(untitled)"
+        lines.append(
+            f"\n### Chart {chart.index + 1}: {chart.chart_type} — {title_display}"
+        )
+
+        if chart.x_axis_title:
+            lines.append(f"- **X-axis:** {chart.x_axis_title}")
+        if chart.y_axis_title:
+            lines.append(f"- **Y-axis:** {chart.y_axis_title}")
+        lines.append(f"- **Legend:** {'yes' if chart.legend else 'no'}")
+
+        if chart.series:
+            lines.append("")
+            lines.append("| # | Series | Values Range | Categories Range | Table |")
+            lines.append("| --- | --- | --- | --- | --- |")
+            for i, ser in enumerate(chart.series, 1):
+                name = ser.name or "(unnamed)"
+                vals = ser.values_range or "\u2014"
+                cats = ser.categories_range or "\u2014"
+
+                table_parts: list[str] = []
+                if ser.values_table_ref:
+                    cols = ", ".join(ser.values_table_ref.columns)
+                    table_parts.append(f"{ser.values_table_ref.table_name} ({cols})")
+                if ser.categories_table_ref and (
+                    not ser.values_table_ref
+                    or ser.categories_table_ref.table_name
+                    != ser.values_table_ref.table_name
+                ):
+                    cols = ", ".join(ser.categories_table_ref.columns)
+                    table_parts.append(
+                        f"{ser.categories_table_ref.table_name} ({cols})"
+                    )
+                table_display = "; ".join(table_parts) if table_parts else "\u2014"
+
+                lines.append(f"| {i} | {name} | {vals} | {cats} | {table_display} |")
 
     return "\n".join(lines)
 
