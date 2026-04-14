@@ -9,6 +9,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 
 from excel_analyzer.core.workbook_manager import WorkbookManager
+from excel_analyzer.tools.charts import register_charts
 from excel_analyzer.tools.lifecycle import register_lifecycle
 from excel_analyzer.tools.structure import register_structure
 
@@ -112,3 +113,57 @@ class TestStructureE2E:
 
         with pytest.raises(ToolError, match="No workbook"):
             asyncio.run(overview_tool.run({"alias": "ghost"}))
+
+
+# ---------------------------------------------------------------------------
+# Charts flow
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def chart_server(monkeypatch):
+    monkeypatch.setenv("MCP_EXCEL_DEBUG", "0")
+    mcp = FastMCP("e2e-chart-test")
+    mgr = WorkbookManager()
+    register_lifecycle(mcp, mgr)
+    register_charts(mcp, mgr)
+    return mcp, mgr
+
+
+class TestChartsE2E:
+    def test_get_sheet_charts_via_tool(self, chart_server, chart_xlsx):
+        mcp, mgr = chart_server
+        open_tool = _tool(mcp, "open_workbook")
+        chart_tool = _tool(mcp, "get_sheet_charts")
+
+        asyncio.run(open_tool.run({"file_path": str(chart_xlsx), "alias": "wb"}))
+        result = asyncio.run(chart_tool.run({"alias": "wb", "sheet_name": "Sales"}))
+
+        assert "BarChart" in result
+        assert "Monthly Revenue" in result
+        assert "SalesTable" in result
+        mgr.close("wb")
+
+    def test_get_sheet_charts_pie(self, chart_server, chart_xlsx):
+        mcp, mgr = chart_server
+        open_tool = _tool(mcp, "open_workbook")
+        chart_tool = _tool(mcp, "get_sheet_charts")
+
+        asyncio.run(open_tool.run({"file_path": str(chart_xlsx), "alias": "wb"}))
+        result = asyncio.run(
+            chart_tool.run({"alias": "wb", "sheet_name": "Distribution"})
+        )
+
+        assert "PieChart" in result
+        assert "Split" in result
+        mgr.close("wb")
+
+    def test_get_sheet_charts_unknown_sheet_fails(self, chart_server, chart_xlsx):
+        mcp, mgr = chart_server
+        open_tool = _tool(mcp, "open_workbook")
+        chart_tool = _tool(mcp, "get_sheet_charts")
+
+        asyncio.run(open_tool.run({"file_path": str(chart_xlsx), "alias": "wb"}))
+        with pytest.raises(ToolError, match="not found"):
+            asyncio.run(chart_tool.run({"alias": "wb", "sheet_name": "NonExistent"}))
+        mgr.close("wb")

@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from excel_analyzer.core.types import (
     CellInfo,
+    ChartInfo,
+    ChartSeriesInfo,
+    ChartSeriesTableRef,
+    SheetChartsResult,
     SheetInfo,
     WorkbookInfo,
     WorkbookSummary,
@@ -11,6 +15,7 @@ from excel_analyzer.core.types import (
 from excel_analyzer.infra.formatters import (
     format_cell_info,
     format_range_as_table,
+    format_sheet_charts,
     format_workbook_info,
     format_workbook_list,
 )
@@ -212,3 +217,97 @@ class TestFormatRangeAsTable:
     def test_formula_note_shown_when_requested(self):
         result = self._table(include_formulas=True)
         assert "formulas" in result.lower()
+
+
+# ---------------------------------------------------------------------------
+# format_sheet_charts
+# ---------------------------------------------------------------------------
+
+
+class TestFormatSheetCharts:
+    def _result(self, **kwargs) -> SheetChartsResult:
+        defaults = dict(
+            sheet_name="Sales",
+            chart_count=1,
+            charts=[
+                ChartInfo(
+                    index=0,
+                    chart_type="BarChart",
+                    title="Monthly Revenue",
+                    x_axis_title="Month",
+                    y_axis_title="USD",
+                    series=[
+                        ChartSeriesInfo(
+                            name="Revenue",
+                            values_range="Sales!$B$2:$B$4",
+                            categories_range="Sales!$A$2:$A$4",
+                            values_table_ref=ChartSeriesTableRef(
+                                table_name="SalesTable",
+                                columns=["Revenue"],
+                            ),
+                        ),
+                    ],
+                    legend=True,
+                )
+            ],
+            file_too_large=False,
+        )
+        defaults.update(kwargs)
+        return SheetChartsResult(**defaults)
+
+    def test_contains_chart_type_and_title(self):
+        result = format_sheet_charts(self._result())
+        assert "BarChart" in result
+        assert "Monthly Revenue" in result
+
+    def test_axis_titles_shown(self):
+        result = format_sheet_charts(self._result())
+        assert "Month" in result
+        assert "USD" in result
+
+    def test_series_table_shown(self):
+        result = format_sheet_charts(self._result())
+        assert "SalesTable" in result
+        assert "Revenue" in result
+
+    def test_no_charts_message(self):
+        r = self._result(chart_count=0, charts=[])
+        result = format_sheet_charts(r)
+        assert "No charts found" in result
+
+    def test_file_too_large_message(self):
+        r = self._result(chart_count=0, charts=[], file_too_large=True)
+        result = format_sheet_charts(r)
+        assert "5 MB" in result
+        assert "skipped" in result
+
+    def test_untitled_chart_label(self):
+        r = self._result(
+            charts=[
+                ChartInfo(
+                    index=0,
+                    chart_type="LineChart",
+                    title=None,
+                    series=[],
+                    legend=False,
+                )
+            ]
+        )
+        result = format_sheet_charts(r)
+        assert "(untitled)" in result
+
+    def test_missing_axis_titles_omitted(self):
+        r = self._result(
+            charts=[
+                ChartInfo(
+                    index=0,
+                    chart_type="PieChart",
+                    title="Split",
+                    series=[],
+                    legend=True,
+                )
+            ]
+        )
+        result = format_sheet_charts(r)
+        assert "X-axis" not in result
+        assert "Y-axis" not in result
